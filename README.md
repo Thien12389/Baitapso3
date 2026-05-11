@@ -311,6 +311,16 @@ END
 GO
 ```
 
+## Kết luận
+Sau quá trình nghiên cứu yêu cầu nghiệp vụ và thực hiện thiết kế, cài đặt hệ thống quản lý cầm đồ trên SQL Server, em đã đạt được các kết quả sau:
+
+* Về mặt thiết kế: Xây dựng được cấu trúc cơ sở dữ liệu quan hệ chặt chẽ, tối ưu qua sơ đồ ERD, đảm bảo tính toàn vẹn dữ liệu giữa các thực thể Khách hàng, Hợp đồng và Tài sản.
+
+* Về mặt nghiệp vụ: Cài đặt thành công thuật toán tính lãi linh hoạt (kết hợp lãi đơn và lãi kép), đáp ứng đúng yêu cầu thực tế của mô hình kinh doanh cầm đồ hiện nay.
+
+* Về mặt kỹ thuật: Vận dụng thành thạo các đối tượng nâng cao trong SQL Server như Stored Procedure để xử lý quy trình, Function để tính toán con số chính xác và Trigger để tự động hóa việc quản lý trạng thái, giúp hệ thống vận hành thông minh và giảm thiểu sai sót do con người.
+
+Hệ thống đã giải quyết tốt bài toán theo dõi dòng tiền thông qua bảng Log, đồng thời đưa ra các cảnh báo nợ xấu và gợi ý trả hàng dựa trên giá trị tài sản còn lại, đảm bảo an toàn vốn cho chủ tiệm.
 
 
 
