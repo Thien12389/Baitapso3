@@ -4,108 +4,315 @@
 **Sinh viên thực hiện:** LÊ ĐỖ HOÀNG THIỆN  
 **Lớp:** K59KMT - **MSSV:** K235480106068
 
----
 
-## 1. Mô tả bài toán và Thiết kế CSDL
-Bài toán yêu cầu thiết kế hệ thống quản lý hợp đồng cầm đồ với cơ chế lãi suất linh hoạt (lãi đơn và lãi kép) cùng các ràng buộc tự động về trạng thái tài sản và hợp đồng.
 
-### Sơ đồ thực thể mối quan hệ (ERD)
-Hệ thống được thiết kế gồm 4 bảng chính:
-- **KhachHang**: Lưu thông tin cá nhân khách hàng.
-- **HopDong**: Quản lý các khoản vay, thời hạn (Deadline) và trạng thái.
-- **TaiSanTheChap**: Quản lý chi tiết các món đồ khách cầm cố (1 hợp đồng có thể có nhiều tài sản).
-- **LichSuTraNo**: Ghi lại chi tiết dòng tiền mỗi lần khách trả nợ để đảm bảo tính minh bạch (Audit Log).
+## Nhiệm vụ 1: THIẾT KẾ CƠ SỞ DỮ LIỆU
+1. Mô tả bài toán
 
-<img width="1920" height="1080" alt="Ảnh chụp màn hình 2026-05-10 214553" src="https://github.com/user-attachments/assets/42641bf5-510a-435a-ac71-c2efe3e30cb3" />
-Ảnh cho thấy hệ thống đã khởi tạo thành công 4 bảng và nạp dữ liệu mẫu ban đầu mà không có lỗi.
+Hệ thống quản lý hoạt động cầm đồ bao gồm:
 
-*Chú thích: Sơ đồ ERD thể hiện mối quan hệ 1-n giữa Khách hàng - Hợp đồng và Hợp đồng - Tài sản/Lịch sử trả nợ.*
+* Khách hàng đến vay tiền bằng hình thức cầm cố tài sản
+* Mỗi khách hàng có thể lập nhiều hợp đồng
+* Mỗi hợp đồng có một hoặc nhiều tài sản cầm cố
+* Áp dụng lãi đơn trước hạn và lãi kép khi quá hạn
+* Theo dõi lịch sử thanh toán
+* Tự động cập nhật trạng thái hợp đồng và tài sản khi quá hạn
+
+
+2.Tạo Database
+<img width="1920" height="1080" alt="Ảnh chụp màn hình 2026-05-11 201639" src="https://github.com/user-attachments/assets/3619978b-bea1-44e3-9e86-7c325f56317b" />
 ```sql
--- 0. TẠO CƠ SỞ DỮ LIỆU
-CREATE DATABASE [QuanLyCamDo_K235480106068];
+CREATE DATABASE QuanLyCamDo_K59;
 GO
-USE [QuanLyCamDo_K235480106068];
+USE QuanLyCamDo_K59;
 GO
+```
+3. Bảng khách hàng – KhachHang
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/1aea2e90-d9df-4196-8a76-6898741c3719" />
 
--- 1. TẠO CÁC BẢNG VÀ RÀNG BUỘC KHÓA NGOẠI
--- Bảng Khách Hàng
-CREATE TABLE [KhachHang] (
-    [MaKH] INT IDENTITY(1,1) PRIMARY KEY,
-    [TenKH] NVARCHAR(100),
-    [SoDienThoai] VARCHAR(15),
-    [DiaChi] NVARCHAR(200)
-);
+```sql
+CREATE TABLE KhachHang
+(
+    KhachHangID INT IDENTITY PRIMARY KEY,
+    HoTen NVARCHAR(120),
+    DienThoai VARCHAR(15),
+    DiaChi NVARCHAR(200),
+    CCCD VARCHAR(20)
+)
+GO
+```
+4.Bảng Nhân viên thu tiền
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/6dfc0129-519d-468a-96ea-1ff9033847cd" />
 
--- Bảng Hợp Đồng
--- TrangThaiHD: 0 - Đang vay, 1 - Quá hạn (nợ xấu), 2 - Đã thanh toán, 3 - Đã thanh lý
-CREATE TABLE [HopDong] (
-    [MaHD] INT IDENTITY(1,1) PRIMARY KEY,
-    [MaKH] INT FOREIGN KEY REFERENCES [KhachHang]([MaKH]),
-    [NgayVay] DATE,
-    [TongGoc] MONEY,
-    [Deadline1] DATE,
-    [Deadline2] DATE,
-    [TrangThaiHD] INT DEFAULT 0 
-);
+```sql
+CREATE TABLE NhanVienThu
+(
+    NhanVienID INT IDENTITY PRIMARY KEY,
+    TenNhanVien NVARCHAR(100),
+    SoDienThoai VARCHAR(15)
+)
+```
+5.Bảng Hợp đồng
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/308d779e-0ce1-44ec-a995-d3d467a10ced" />
 
--- Bảng Tài Sản Thế Chấp (1 Hợp đồng có thể có nhiều tài sản)
--- TrangThaiTS: 0 - Đang cầm cố, 1 - Đã trả khách, 2 - Sẵn sàng thanh lý, 3 - Đã bán thanh lý
-CREATE TABLE [TaiSanTheChap] (
-    [MaTS] INT IDENTITY(1,1) PRIMARY KEY,
-    [MaHD] INT FOREIGN KEY REFERENCES [HopDong]([MaHD]),
-    [TenTaiSan] NVARCHAR(200),
-    [GiaTriDinhGia] MONEY,
-    [TrangThaiTS] INT DEFAULT 0
-);
+```sql
+CREATE TABLE HopDong
+(
+    HopDongID INT IDENTITY PRIMARY KEY,
+    MaKH INT NOT NULL,
+    TienGoc DECIMAL(18,2),
+    NgayLap DATE DEFAULT GETDATE(),
+    DeadlineLaiDon DATE,
+    DeadlineThanhLy DATE,
+    TrangThai NVARCHAR(50) DEFAULT N'Đang vay',
 
--- Bảng Lịch Sử Trả Nợ (Audit Log)
-CREATE TABLE [LichSuTraNo] (
-    [MaGD] INT IDENTITY(1,1) PRIMARY KEY,
-    [MaHD] INT FOREIGN KEY REFERENCES [HopDong]([MaHD]),
-    [NgayTra] DATE,
-    [SoTienTra] MONEY,
-    [NguoiThuTien] NVARCHAR(100)
+    CONSTRAINT FK_HopDong_KhachHang
+        FOREIGN KEY (MaKH)
+        REFERENCES KhachHang(MaKH)
 );
 GO
--- 2. THÊM DỮ LIỆU MẪU (SAMPLE DATA)
-INSERT INTO [KhachHang] ([TenKH], [SoDienThoai], [DiaChi])
-VALUES 
-(N'Nguyễn Văn A', '0901234567', N'Hà Nội'),
-(N'Trần Thị B', '0912345678', N'Hà Nam');
+```
+6.Bảng Tài sản cầm cố
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/1c6f549e-6712-4805-9226-907bef68d8b4" />
 
--- Thêm hợp đồng (HĐ 1 đang vay, HĐ 2 cố tình set Nợ xấu để test)
-INSERT INTO [HopDong] ([MaKH], [NgayVay], [TongGoc], [Deadline1], [Deadline2], [TrangThaiHD])
-VALUES 
-(1, '2024-05-01', 10000000, '2024-05-15', '2024-05-30', 0),
-(2, '2024-04-01', 50000000, '2024-04-15', '2024-04-30', 1); 
-
--- Thêm tài sản
-INSERT INTO [TaiSanTheChap] ([MaHD], [TenTaiSan], [GiaTriDinhGia], [TrangThaiTS])
-VALUES 
-(1, N'Laptop Dell XPS', 15000000, 0),
-(2, N'Xe máy SH 150i', 60000000, 0),
-(2, N'Điện thoại iPhone 15', 20000000, 0);
-
--- Thêm Lịch sử trả nợ (Khách A đến trả bớt 2 triệu)
-INSERT INTO [LichSuTraNo] ([MaHD], [NgayTra], [SoTienTra], [NguoiThuTien])
-VALUES 
-(1, '2024-05-10', 2000000, N'Lê Đỗ Hoàng Thiện');
+```sql
+-- 1. Xóa bảng cũ nếu đã tồn tại để tránh lỗi "Already an object named..."
+IF OBJECT_ID('TaiSanCamCo', 'U') IS NOT NULL 
+    DROP TABLE TaiSanCamCo;
 GO
 
--- 3. XEM KẾT QUẢ (CHẠY ĐỂ CHỤP ẢNH)
-SELECT * FROM [KhachHang];
-SELECT * FROM [HopDong];
-SELECT * FROM [TaiSanTheChap];
-SELECT * FROM [LichSuTraNo];
+-- 2. Tạo lại bảng với cấu trúc chuẩn
+CREATE TABLE TaiSanCamCo
+(
+    TaiSanID INT IDENTITY(1,1) PRIMARY KEY, -- Tự động tăng ID
+    HopDongID INT,                          -- Cột này để nối với bảng HopDong
+    TenTaiSan NVARCHAR(200) NOT NULL,
+    GiaTriDinhGia DECIMAL(18,2),
+    TrangThaiTaiSan NVARCHAR(50) DEFAULT N'Đang giữ',
+    DaThanhLy BIT DEFAULT 0,
+
+    -- Thiết lập Khóa ngoại: 
+    -- Phải đảm bảo bảng HopDong đã được tạo thành công trước đó
+    CONSTRAINT FK_TaiSan_HopDong FOREIGN KEY (HopDongID) 
+    REFERENCES HopDong(HopDongID)
+);
+GO
+```
+7.Bảng Lịch sử dòng tiền (Audit Log)
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/b53f725a-e078-42bd-8792-184f358a2980" />
+
+```sql
+CREATE TABLE LichSuDongTien
+(
+    GiaoDichID INT IDENTITY PRIMARY KEY,
+    HopDongID INT,
+    NhanVienID INT NULL,
+    NgayDong DATETIME DEFAULT GETDATE(),
+    SoTienDong DECIMAL(18,2),
+    FOREIGN KEY (HopDongID)
+        REFERENCES HopDong(HopDongID),
+    FOREIGN KEY (NhanVienID)
+        REFERENCES NhanVienThu(NhanVienID)
+)
+```
+8.Thêm một số khách hàng có nhu cầu cầm đồ
+<img width="1920" height="1080" alt="Ảnh chụp màn hình 2026-05-11 210341" src="https://github.com/user-attachments/assets/b3a9168e-1964-4b71-896e-5c430d292778" />
+
+## NHIỆM VỤ 2: CÀI ĐẶT CÁC CHỨC NĂNG SQL
+1: Tạo hợp đồng cầm đồ
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/9eee6120-efff-4f18-9105-c216b7f81e40" />
+
+```sql
+CREATE OR ALTER PROC sp_TaoHopDongMoi (
+    @KhachHangID INT, -- Biến truyền vào bạn cứ để tên này cũng được
+    @TienGoc DECIMAL(18,2),
+    @DeadlineLaiDon DATE,
+    @DeadlineThanhLy DATE,
+    @TenTaiSan NVARCHAR(200),
+    @GiaTri DECIMAL(18,2)
+)
+AS
+BEGIN
+    -- 1. Thêm vào bảng HopDong (Sửa KhachHangID thành MaKH)
+    INSERT INTO HopDong (MaKH, TienGoc, DeadlineLaiDon, DeadlineThanhLy)
+    VALUES (@KhachHangID, @TienGoc, @DeadlineLaiDon, @DeadlineThanhLy);
+
+    -- 2. Lấy ID của hợp đồng vừa tạo
+    DECLARE @HopDongID INT = SCOPE_IDENTITY();
+
+    -- 3. Thêm vào bảng TaiSanCamCo
+    INSERT INTO TaiSanCamCo (HopDongID, TenTaiSan, GiaTriDinhGia)
+    VALUES (@HopDongID, @TenTaiSan, @GiaTri);
+END
+GO
+```
+2: Function tính tiền công nợ
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/95ca7386-da29-4d9a-bdfa-54b48ee47537" />
+
+```sql
+CREATE FUNCTION fn_TinhNoHopDong
+(
+    @HopDongID INT,
+    @TargetDate DATE
+)
+RETURNS DECIMAL(18,2)
+AS
+BEGIN
+    DECLARE
+        @Goc DECIMAL(18,2),
+        @NgayLap DATE,
+        @Deadline1 DATE,
+        @SoNgay INT,
+        @SoNgayQuaHan INT,
+        @LaiDon DECIMAL(18,2),
+        @TongNo DECIMAL(18,2)
+
+    SELECT
+        @Goc = TienGoc,
+        @NgayLap = NgayLap,
+        @Deadline1 = DeadlineLaiDon
+    FROM HopDong
+    WHERE HopDongID = @HopDongID
+
+    IF @TargetDate <= @Deadline1
+    BEGIN
+        SET @SoNgay = DATEDIFF(DAY, @NgayLap, @TargetDate)
+        SET @LaiDon = (@Goc / 1000000) * 5000 * @SoNgay
+        SET @TongNo = @Goc + @LaiDon
+    END
+    ELSE
+    BEGIN
+        SET @SoNgay = DATEDIFF(DAY, @NgayLap, @Deadline1)
+        SET @LaiDon = (@Goc / 1000000) * 5000 * @SoNgay
+
+        SET @SoNgayQuaHan = DATEDIFF(DAY, @Deadline1, @TargetDate)
+
+        SET @TongNo =
+            (@Goc + @LaiDon)
+            * POWER(1.005, @SoNgayQuaHan)
+    END
+
+    RETURN @TongNo
+END
+GO
+```
+3: Thanh toán hợp đồng
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/91a58796-4c7b-4dbe-b3a9-acc5d347d453" />
+
+```sql
+CREATE PROC sp_ThanhToan
+(
+    @HopDongID INT,
+    @SoTienTra DECIMAL(18,2)
+)
+AS
+BEGIN
+    IF EXISTS
+    (
+        SELECT 1
+        FROM TaiSanCamCo
+        WHERE HopDongID = @HopDongID
+        AND DaThanhLy = 1
+    )
+        RETURN
+
+    DECLARE @TongNo DECIMAL(18,2)
+    SET @TongNo =
+        dbo.fn_TinhNoHopDong(@HopDongID, GETDATE())
+
+    INSERT INTO LichSuDongTien
+    (
+        HopDongID,
+        SoTienDong
+    )
+    VALUES
+    (
+        @HopDongID,
+        @SoTienTra
+    )
+
+    IF @SoTienTra >= @TongNo
+    BEGIN
+        UPDATE HopDong
+        SET TrangThai = N'Đã tất toán'
+        WHERE HopDongID = @HopDongID
+
+        UPDATE TaiSanCamCo
+        SET TrangThaiTaiSan = N'Đã trả khách'
+        WHERE HopDongID = @HopDongID
+    END
+    ELSE
+    BEGIN
+        UPDATE HopDong
+        SET TrangThai = N'Đang trả góp'
+        WHERE HopDongID = @HopDongID
+    END
+END
+GO
+```
+4: Danh sách hợp đồng nợ xấu
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/b05b2462-460f-43c7-ac0b-9a480bf045d2" />
+
+```sql
+SELECT 
+    kh.HoTen,
+    kh.DienThoai,
+    hd.TienGoc,
+    DATEDIFF(DAY, hd.DeadlineLaiDon, GETDATE()) AS SoNgayQuaHan,
+    dbo.fn_TinhNoHopDong(hd.HopDongID, GETDATE()) AS NoHienTai,
+    DATEADD(MONTH, 1, GETDATE()) AS NoSau1Thang
+FROM HopDong hd
+JOIN KhachHang kh ON hd.MaKH = kh.MaKH -- Sửa KhachHangID thành MaKH
+WHERE 
+    GETDATE() > hd.DeadlineLaiDon         -- Đã quá hạn đóng lãi
+    AND hd.TrangThai <> N'Đã tất toán';   -- Hợp đồng vẫn đang mở
+GO
+```
+5: Trigger tự động
+Quá hạn → nợ xấu
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/f15aedbb-3daa-4382-aae0-22945fd6743e" />
+
+```sql
+CREATE TRIGGER trg_QuaHan
+ON HopDong
+AFTER UPDATE
+AS
+BEGIN
+    UPDATE HopDong
+    SET TrangThai = N'Quá hạn'
+    WHERE
+        GETDATE() > DeadlineLaiDon
+        AND TrangThai = N'Đang vay'
+END
 GO
 ```
 
-## 2. Quá trình triển khai và Cài đặt
+Quá hạn thanh lý → tài sản sẵn sàng bán
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/edc04bc9-5d8d-4558-950e-71ac79069496" />
 
-### Bước 1: Khởi tạo cấu trúc các bảng
-Em sử dụng các ràng buộc khóa chính (PK), khóa ngoại (FK) và các kiểu dữ liệu `MONEY`, `DATE` để tối ưu cho việc tính toán tài chính.
-
-**Code SQL khởi tạo:**
 ```sql
--- Code tạo bảng và thêm dữ liệu mẫu (Sample Data)
--- (Đoạn code này đã được em đóng gói chi tiết trong file QuanLyCamDo.sql đính kèm)
+CREATE TRIGGER trg_SanSangThanhLy
+ON HopDong
+AFTER UPDATE
+AS
+BEGIN
+    UPDATE TaiSanCamCo
+    SET TrangThaiTaiSan = N'Sẵn sàng thanh lý',
+        DaThanhLy = 1
+    WHERE HopDongID IN
+    (
+        SELECT HopDongID
+        FROM HopDong
+        WHERE
+            GETDATE() > DeadlineThanhLy
+            AND TrangThai = N'Quá hạn'
+    )
+END
+GO
+```
+
+
+
+
+
+
